@@ -117,6 +117,86 @@ DEBUG_print_linked_list_addresses:
 	syscall
 	
 	jr $ra
+	
+reduce_linked_list:
+	move $t0, $s7   # Address of first node
+	lw $t1, 8($s7)  # Address of second node
+	
+	beqz $t1, show_tree  # If only 1 node, then finish
+	lw $s7, 8($t1)  # Move HEAD to third node (if exists, else 0)
+
+	jal create_composite_linked_list_node
+	
+	# If not second node then just make new node head
+	beqz $s7, _set_new_node_to_head
+	
+	lb $t0, 0($s0)  # Frequency of new node
+	lb $t2, 0($s7)  # Frequency of HEAD
+	move $t1, $s7  # Node Iterator
+	
+	# If new node is least frequent: make it HEAD, else go to loop
+	blt $t2, $t0, _slot_in_iter
+	sw $s7, 8($s0)  # Store HEAD as tail of new node
+	move $s7, $s0   # Set HEAD to new node
+	j reduce_linked_list
+	
+	_set_new_node_to_head:
+		move $s7, $s0
+		j reduce_linked_list
+	
+	_slot_in_iter:
+		lw $t2, 8($t1)  # Get address of next node
+		beqz $t2, _append_new_node  # If node has largest freq, set to end
+		lb $t3, 0($t2)  # Get frequency of next node
+		
+		bge $t3, $t0, _insert_new_node
+		
+		move $t1, $t2   # Make 'next node' the current node
+		j _slot_in_iter # and loop
+		
+	_insert_new_node:
+		sw $s0, 8($t1)  # Link prevnode -> newnode
+		sw $t2, 8($s0)  # Link newnode -> nextnode
+		j reduce_linked_list
+	
+	_append_new_node:
+		sw $s0, 8($t1)  # Link prevnode -> newnode
+		j reduce_linked_list
+		
+	
+create_composite_linked_list_node:
+	# Takes in:
+	# $t0: First LinkedListNode
+	# $t1: Second LinkedListNode
+	# Returns:
+	# $s0: Address of new LinkedListNode (With no next pointer)
+
+	# Create new composite TreeNode
+	lw $t2, 4($t0)  # Address of first TreeNode
+	lw $t3, 4($t1)  # Address of second TreeNode
+	
+	sub $sp, $sp, 12
+	
+	sb $zero, 0($sp)
+	sw $t2, 4($sp)
+	sw $t3, 8($sp)
+	
+	move $t8, $sp  # Save address of new TreeNode in t8
+	
+	# Create new LinkedListNode
+	sub $sp, $sp, 12
+	
+	lb $t2, 0($t0)  # Frequency of first node
+	lb $t3, 0($t1)  # Frequency of second node
+	add $t9, $t2, $t3  # Sum frequencies into t9
+	
+	sb $t9, 0($sp)  # Store summed freq in new node
+	sw $t8, 4($sp)  # Store new TreeNode in new node
+	
+	move $s0, $sp  # Return new LinkedListNode
+	jr $ra
+	
+show_tree:
 
 end:
 	jal DEBUG_print_linked_list_addresses
