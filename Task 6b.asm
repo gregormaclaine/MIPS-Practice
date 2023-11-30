@@ -28,13 +28,13 @@ highest_reducer:
 
 
 consume_count:
-	beq $t0, 26, end
+	beq $t0, 26, reduce_linked_list
 	lb $t1, counts($t0)
 	sb $zero, counts($t0)
 	
 	addi $t0, $t0, 97
 	
-	jal DEBUG_print_consumed_counts
+	# jal DEBUG_print_consumed_counts
 	jal create_unit_linked_list_node
 	
 	j highest_reducer
@@ -197,7 +197,7 @@ create_composite_linked_list_node:
 	jr $ra
 	
 show_tree:
-
+	
 end:
 	jal DEBUG_print_linked_list_addresses
 
